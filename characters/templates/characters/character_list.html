@@ -1,0 +1,47 @@
+{% extends "characters/base.html" %}
+
+{% block title %}My Characters — D&D Sheet{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h2 class="section-title mb-0">🧙 My Characters</h2>
+  <a href="{% url 'character_create' %}" class="btn btn-rpg">+ New Character</a>
+</div>
+
+{% if characters %}
+<div class="row g-3">
+  {% for char in characters %}
+  <div class="col-md-4 col-sm-6">
+    <div class="card character-card h-100" onclick="location.href='{% url 'character_detail' char.pk %}'">
+      <div class="card-header d-flex justify-content-between">
+        <span>{{ char.name }}</span>
+        <span class="badge bg-secondary">Lvl {{ char.level }}</span>
+      </div>
+      <div class="card-body">
+        <p class="mb-1"><strong class="text-warning">Class:</strong> {{ char.get_char_class_display }}</p>
+        <p class="mb-1"><strong class="text-warning">Race:</strong> {{ char.get_race_display }}</p>
+        <p class="mb-1"><strong class="text-warning">Alignment:</strong> {{ char.get_alignment_display }}</p>
+        <p class="mb-0 mt-2">
+          <span class="me-2"><span class="text-warning">STR</span> {{ char.strength }}</span>
+          <span class="me-2"><span class="text-warning">DEX</span> {{ char.dexterity }}</span>
+          <span class="me-2"><span class="text-warning">CON</span> {{ char.constitution }}</span>
+          <span class="me-2"><span class="text-warning">INT</span> {{ char.intelligence }}</span>
+          <span class="me-2"><span class="text-warning">WIS</span> {{ char.wisdom }}</span>
+          <span><span class="text-warning">CHA</span> {{ char.charisma }}</span>
+        </p>
+      </div>
+      <div class="card-footer d-flex gap-2 justify-content-end">
+        <a href="{% url 'character_edit' char.pk %}" class="btn btn-sm btn-outline-warning" onclick="event.stopPropagation()">Edit</a>
+        <a href="{% url 'character_delete' char.pk %}" class="btn btn-sm btn-outline-danger" onclick="event.stopPropagation()">Delete</a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-5">
+  <p class="lead text-muted">No characters yet. Create your first hero!</p>
+  <a href="{% url 'character_create' %}" class="btn btn-rpg btn-lg mt-2">🐉 Create Character</a>
+</div>
+{% endif %}
+{% endblock %}
