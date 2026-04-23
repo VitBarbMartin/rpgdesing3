@@ -1,0 +1,276 @@
+{% extends "characters/base.html" %}
+{% load character_tags %}
+
+{% block title %}{{ character.name }} — D&D Sheet{% endblock %}
+
+{% block content %}
+
+{% with c=character %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="section-title mb-0">{{ c.name }}</h2>
+  <div>
+    <a href="{% url 'character_edit' c.pk %}" class="btn btn-rpg btn-sm me-2">✏️ Edit</a>
+    <a href="{% url 'character_delete' c.pk %}" class="btn btn-outline-danger btn-sm">🗑 Delete</a>
+    <a href="{% url 'character_list' %}" class="btn btn-outline-secondary btn-sm ms-2">← Back</a>
+  </div>
+</div>
+
+<!-- Header Row -->
+<div class="card mb-3">
+  <div class="card-body py-2">
+    <div class="row text-center g-2">
+      <div class="col">
+        <div class="small text-muted">Class</div>
+        <div class="fw-bold text-warning">{{ c.get_char_class_display }}</div>
+      </div>
+      <div class="col">
+        <div class="small text-muted">Level</div>
+        <div class="fw-bold text-warning">{{ c.level }}</div>
+      </div>
+      <div class="col">
+        <div class="small text-muted">Background</div>
+        <div class="fw-bold text-warning">{{ c.background|default:"—" }}</div>
+      </div>
+      <div class="col">
+        <div class="small text-muted">Race</div>
+        <div class="fw-bold text-warning">{{ c.get_race_display }}</div>
+      </div>
+      <div class="col">
+        <div class="small text-muted">Alignment</div>
+        <div class="fw-bold text-warning">{{ c.get_alignment_display }}</div>
+      </div>
+      <div class="col">
+        <div class="small text-muted">XP</div>
+        <div class="fw-bold text-warning">{{ c.experience_points }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- LEFT COLUMN: Abilities + Saves + Skills -->
+  <div class="col-md-3">
+
+    <!-- Ability Scores -->
+    <h5 class="section-title">Ability Scores</h5>
+    {% with abilities=c %}
+    <div class="row g-2 mb-3">
+      {% for label, score, mod in abilities|ability_score_list %}
+      <div class="col-6">
+        <div class="ability-box">
+          <div class="ability-label">{{ label }}</div>
+          <div class="ability-score">{{ score }}</div>
+          <div><span class="ability-modifier">
+            {% if mod >= 0 %}+{% endif %}{{ mod }}
+          </span></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endwith %}
+
+    <!-- Proficiency Bonus & Inspiration -->
+    <div class="row g-2 mb-3">
+      <div class="col-6">
+        <div class="stat-box">
+          <div class="stat-label">Proficiency</div>
+          <div class="stat-value">+{{ c.proficiency_bonus }}</div>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="stat-box">
+          <div class="stat-label">Passive Perc.</div>
+          <div class="stat-value">{{ c.passive_perception }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Saving Throws -->
+    <h5 class="section-title">Saving Throws</h5>
+    <ul class="list-unstyled mb-3">
+      {% for label, val, prof in c|saving_throws_list %}
+      <li class="skill-row d-flex align-items-center gap-2">
+        {% if prof %}<span class="badge badge-prof">●</span>{% else %}<span class="text-muted">○</span>{% endif %}
+        <span>{% if val >= 0 %}+{% endif %}{{ val }}</span>
+        <span>{{ label }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+
+    <!-- Skills -->
+    <h5 class="section-title">Skills</h5>
+    <ul class="list-unstyled mb-3">
+      {% for label, val, prof in c|skills_list %}
+      <li class="skill-row d-flex align-items-center gap-2">
+        {% if prof %}<span class="badge badge-prof">●</span>{% else %}<span class="text-muted">○</span>{% endif %}
+        <span>{% if val >= 0 %}+{% endif %}{{ val }}</span>
+        <span>{{ label }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+
+  </div>
+
+  <!-- MIDDLE COLUMN: Combat + Attacks + Personality -->
+  <div class="col-md-5">
+
+    <!-- Combat Stats -->
+    <h5 class="section-title">Combat</h5>
+    <div class="row g-2 mb-3">
+      <div class="col-4">
+        <div class="stat-box">
+          <div class="stat-label">Armor Class</div>
+          <div class="stat-value">{{ c.armor_class }}</div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="stat-box">
+          <div class="stat-label">Initiative</div>
+          <div class="stat-value">{% if c.initiative >= 0 %}+{% endif %}{{ c.initiative }}</div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="stat-box">
+          <div class="stat-label">Speed</div>
+          <div class="stat-value">{{ c.speed }}ft</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HP -->
+    <div class="row g-2 mb-3">
+      <div class="col-4">
+        <div class="stat-box hp-box">
+          <div class="stat-label">Max HP</div>
+          <div class="stat-value">{{ c.max_hit_points }}</div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="stat-box hp-box">
+          <div class="stat-label">Current HP</div>
+          <div class="stat-value">{{ c.current_hit_points }}</div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="stat-box hp-box">
+          <div class="stat-label">Temp HP</div>
+          <div class="stat-value">{{ c.temporary_hit_points }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hit Dice & Death Saves -->
+    <div class="row g-2 mb-3">
+      <div class="col-4">
+        <div class="stat-box">
+          <div class="stat-label">Hit Dice</div>
+          <div class="stat-value">{{ c.level }}{{ c.hit_dice }}</div>
+        </div>
+      </div>
+      <div class="col-8">
+        <div class="stat-box">
+          <div class="stat-label">Death Saves</div>
+          <div class="d-flex justify-content-around mt-1">
+            <span class="small text-success">
+              Successes: {{ c.death_save_successes }}/3
+            </span>
+            <span class="small text-danger">
+              Failures: {{ c.death_save_failures }}/3
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Attacks -->
+    <h5 class="section-title">Attacks & Spellcasting</h5>
+    {% if c.attacks.all %}
+    <table class="table table-sm table-dark mb-3" style="font-size:0.85rem;">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Atk Bonus</th>
+          <th>Damage/Type</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for attack in c.attacks.all %}
+        <tr>
+          <td>{{ attack.name }}</td>
+          <td>{% if attack.attack_bonus >= 0 %}+{% endif %}{{ attack.attack_bonus }}</td>
+          <td>{{ attack.damage_dice }} {{ attack.damage_type }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="text-muted small mb-3">No attacks added.</p>
+    {% endif %}
+
+    <!-- Personality -->
+    <h5 class="section-title">Personality</h5>
+    <div class="row g-2 mb-3">
+      <div class="col-6">
+        <div class="card h-100">
+          <div class="card-header py-1 small">Personality Traits</div>
+          <div class="card-body py-2 small">{{ c.personality_traits|default:"—" }}</div>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="card h-100">
+          <div class="card-header py-1 small">Ideals</div>
+          <div class="card-body py-2 small">{{ c.ideals|default:"—" }}</div>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="card h-100">
+          <div class="card-header py-1 small">Bonds</div>
+          <div class="card-body py-2 small">{{ c.bonds|default:"—" }}</div>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="card h-100">
+          <div class="card-header py-1 small">Flaws</div>
+          <div class="card-body py-2 small">{{ c.flaws|default:"—" }}</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT COLUMN: Equipment + Features + Currency + Proficiencies -->
+  <div class="col-md-4">
+
+    <!-- Currency -->
+    <h5 class="section-title">Currency</h5>
+    <div class="row g-2 mb-3 text-center">
+      <div class="col"><div class="stat-box"><div class="stat-label" style="color:#b87333;">CP</div><div>{{ c.copper }}</div></div></div>
+      <div class="col"><div class="stat-box"><div class="stat-label" style="color:#c0c0c0;">SP</div><div>{{ c.silver }}</div></div></div>
+      <div class="col"><div class="stat-box"><div class="stat-label" style="color:#80cdcd;">EP</div><div>{{ c.electrum }}</div></div></div>
+      <div class="col"><div class="stat-box"><div class="stat-label" style="color:#d4af37;">GP</div><div>{{ c.gold }}</div></div></div>
+      <div class="col"><div class="stat-box"><div class="stat-label" style="color:#e5e4e2;">PP</div><div>{{ c.platinum }}</div></div></div>
+    </div>
+
+    <!-- Equipment -->
+    <h5 class="section-title">Equipment</h5>
+    <div class="card mb-3">
+      <div class="card-body py-2 small" style="white-space: pre-wrap;">{{ c.equipment|default:"—" }}</div>
+    </div>
+
+    <!-- Features & Traits -->
+    <h5 class="section-title">Features & Traits</h5>
+    <div class="card mb-3">
+      <div class="card-body py-2 small" style="white-space: pre-wrap;">{{ c.features_and_traits|default:"—" }}</div>
+    </div>
+
+    <!-- Proficiencies & Languages -->
+    <h5 class="section-title">Proficiencies & Languages</h5>
+    <div class="card mb-3">
+      <div class="card-body py-2 small" style="white-space: pre-wrap;">{{ c.other_proficiencies_and_languages|default:"—" }}</div>
+    </div>
+
+  </div>
+</div>
+{% endwith %}
+
+{% endblock %}

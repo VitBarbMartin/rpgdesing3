@@ -1,0 +1,369 @@
+{% extends "characters/base.html" %}
+
+{% block title %}{{ action }} Character — D&D Sheet{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h2 class="section-title mb-0">
+    {% if action == 'Create' %}🐉 Create New Character{% else %}✏️ Edit: {{ character.name }}{% endif %}
+  </h2>
+  <a href="{% url 'character_list' %}" class="btn btn-outline-secondary btn-sm">← Back</a>
+</div>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+
+  {% if form.non_field_errors %}
+  <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+  {% endif %}
+
+  <!-- ── BASIC INFO ── -->
+  <div class="card mb-4">
+    <div class="card-header">📜 Basic Information</div>
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label" for="{{ form.name.id_for_label }}">Character Name *</label>
+          <input type="text" name="{{ form.name.html_name }}" value="{{ form.name.value|default:'' }}"
+                 class="form-control {% if form.name.errors %}is-invalid{% endif %}"
+                 id="{{ form.name.id_for_label }}" maxlength="100" required>
+          {% if form.name.errors %}<div class="invalid-feedback">{{ form.name.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Class *</label>
+          <select name="{{ form.char_class.html_name }}" class="form-select">
+            {% for val, display in form.fields.char_class.choices %}
+            <option value="{{ val }}" {% if form.char_class.value == val %}selected{% endif %}>{{ display }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-1">
+          <label class="form-label">Level</label>
+          <input type="number" name="{{ form.level.html_name }}" value="{{ form.level.value|default:1 }}"
+                 class="form-control" min="1" max="20">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Background</label>
+          <input type="text" name="{{ form.background.html_name }}" value="{{ form.background.value|default:'' }}"
+                 class="form-control" maxlength="100">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Race</label>
+          <select name="{{ form.race.html_name }}" class="form-select">
+            {% for val, display in form.fields.race.choices %}
+            <option value="{{ val }}" {% if form.race.value == val %}selected{% endif %}>{{ display }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Alignment</label>
+          <select name="{{ form.alignment.html_name }}" class="form-select">
+            {% for val, display in form.fields.alignment.choices %}
+            <option value="{{ val }}" {% if form.alignment.value == val %}selected{% endif %}>{{ display }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Experience Points</label>
+          <input type="number" name="{{ form.experience_points.html_name }}" value="{{ form.experience_points.value|default:0 }}"
+                 class="form-control" min="0">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Proficiency Bonus</label>
+          <input type="number" name="{{ form.proficiency_bonus.html_name }}" value="{{ form.proficiency_bonus.value|default:2 }}"
+                 class="form-control" min="1" max="6">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ABILITY SCORES ── -->
+  <div class="card mb-4">
+    <div class="card-header">💪 Ability Scores <small class="text-muted ms-2">(1–30)</small></div>
+    <div class="card-body">
+      <div class="row g-3 text-center">
+        <div class="col-md-2 col-4">
+          <label class="form-label d-block">Strength</label>
+          <input type="number" name="{{ form.strength.html_name }}" value="{{ form.strength.value|default:10 }}"
+                 class="form-control text-center" min="1" max="30">
+        </div>
+        <div class="col-md-2 col-4">
+          <label class="form-label d-block">Dexterity</label>
+          <input type="number" name="{{ form.dexterity.html_name }}" value="{{ form.dexterity.value|default:10 }}"
+                 class="form-control text-center" min="1" max="30">
+        </div>
+        <div class="col-md-2 col-4">
+          <label class="form-label d-block">Constitution</label>
+          <input type="number" name="{{ form.constitution.html_name }}" value="{{ form.constitution.value|default:10 }}"
+                 class="form-control text-center" min="1" max="30">
+        </div>
+        <div class="col-md-2 col-4">
+          <label class="form-label d-block">Intelligence</label>
+          <input type="number" name="{{ form.intelligence.html_name }}" value="{{ form.intelligence.value|default:10 }}"
+                 class="form-control text-center" min="1" max="30">
+        </div>
+        <div class="col-md-2 col-4">
+          <label class="form-label d-block">Wisdom</label>
+          <input type="number" name="{{ form.wisdom.html_name }}" value="{{ form.wisdom.value|default:10 }}"
+                 class="form-control text-center" min="1" max="30">
+        </div>
+        <div class="col-md-2 col-4">
+          <label class="form-label d-block">Charisma</label>
+          <input type="number" name="{{ form.charisma.html_name }}" value="{{ form.charisma.value|default:10 }}"
+                 class="form-control text-center" min="1" max="30">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── COMBAT ── -->
+  <div class="card mb-4">
+    <div class="card-header">⚔️ Combat Stats</div>
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-2 col-4">
+          <label class="form-label">Armor Class</label>
+          <input type="number" name="{{ form.armor_class.html_name }}" value="{{ form.armor_class.value|default:10 }}" class="form-control">
+        </div>
+        <div class="col-md-2 col-4">
+          <label class="form-label">Initiative</label>
+          <input type="number" name="{{ form.initiative.html_name }}" value="{{ form.initiative.value|default:0 }}" class="form-control">
+        </div>
+        <div class="col-md-2 col-4">
+          <label class="form-label">Speed (ft)</label>
+          <input type="number" name="{{ form.speed.html_name }}" value="{{ form.speed.value|default:30 }}" class="form-control" min="0">
+        </div>
+        <div class="col-md-2 col-4">
+          <label class="form-label">Max HP</label>
+          <input type="number" name="{{ form.max_hit_points.html_name }}" value="{{ form.max_hit_points.value|default:10 }}" class="form-control" min="1">
+        </div>
+        <div class="col-md-2 col-4">
+          <label class="form-label">Current HP</label>
+          <input type="number" name="{{ form.current_hit_points.html_name }}" value="{{ form.current_hit_points.value|default:10 }}" class="form-control">
+        </div>
+        <div class="col-md-2 col-4">
+          <label class="form-label">Temp HP</label>
+          <input type="number" name="{{ form.temporary_hit_points.html_name }}" value="{{ form.temporary_hit_points.value|default:0 }}" class="form-control" min="0">
+        </div>
+        <div class="col-md-2 col-4">
+          <label class="form-label">Hit Dice</label>
+          <select name="{{ form.hit_dice.html_name }}" class="form-select">
+            {% for val, display in form.fields.hit_dice.choices %}
+            <option value="{{ val }}" {% if form.hit_dice.value == val %}selected{% endif %}>{{ display }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2 col-4">
+          <label class="form-label">Death Saves ✓</label>
+          <input type="number" name="{{ form.death_save_successes.html_name }}" value="{{ form.death_save_successes.value|default:0 }}" class="form-control" min="0" max="3">
+        </div>
+        <div class="col-md-2 col-4">
+          <label class="form-label">Death Saves ✗</label>
+          <input type="number" name="{{ form.death_save_failures.html_name }}" value="{{ form.death_save_failures.value|default:0 }}" class="form-control" min="0" max="3">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SAVING THROWS + SKILLS ── -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-6">
+      <div class="card h-100">
+        <div class="card-header">🛡 Saving Throw Proficiencies</div>
+        <div class="card-body">
+          <div class="row">
+            <div class="col-6">
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="{{ form.prof_str_save.html_name }}" id="{{ form.prof_str_save.id_for_label }}" {% if form.prof_str_save.value %}checked{% endif %}>
+                <label class="form-check-label" for="{{ form.prof_str_save.id_for_label }}">Strength</label>
+              </div>
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="{{ form.prof_dex_save.html_name }}" id="{{ form.prof_dex_save.id_for_label }}" {% if form.prof_dex_save.value %}checked{% endif %}>
+                <label class="form-check-label" for="{{ form.prof_dex_save.id_for_label }}">Dexterity</label>
+              </div>
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="{{ form.prof_con_save.html_name }}" id="{{ form.prof_con_save.id_for_label }}" {% if form.prof_con_save.value %}checked{% endif %}>
+                <label class="form-check-label" for="{{ form.prof_con_save.id_for_label }}">Constitution</label>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="{{ form.prof_int_save.html_name }}" id="{{ form.prof_int_save.id_for_label }}" {% if form.prof_int_save.value %}checked{% endif %}>
+                <label class="form-check-label" for="{{ form.prof_int_save.id_for_label }}">Intelligence</label>
+              </div>
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="{{ form.prof_wis_save.html_name }}" id="{{ form.prof_wis_save.id_for_label }}" {% if form.prof_wis_save.value %}checked{% endif %}>
+                <label class="form-check-label" for="{{ form.prof_wis_save.id_for_label }}">Wisdom</label>
+              </div>
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="{{ form.prof_cha_save.html_name }}" id="{{ form.prof_cha_save.id_for_label }}" {% if form.prof_cha_save.value %}checked{% endif %}>
+                <label class="form-check-label" for="{{ form.prof_cha_save.id_for_label }}">Charisma</label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card h-100">
+        <div class="card-header">🎯 Skill Proficiencies</div>
+        <div class="card-body" style="max-height:320px; overflow-y:auto;">
+          <div class="row">
+            <div class="col-6">
+              <div class="form-check mb-1"><input class="form-check-input" type="checkbox" name="{{ form.prof_acrobatics.html_name }}" id="{{ form.prof_acrobatics.id_for_label }}" {% if form.prof_acrobatics.value %}checked{% endif %}><label class="form-check-label" for="{{ form.prof_acrobatics.id_for_label }}">Acrobatics (DEX)</label></div>
+              <div class="form-check mb-1"><input class="form-check-input" type="checkbox" name="{{ form.prof_animal_handling.html_name }}" id="{{ form.prof_animal_handling.id_for_label }}" {% if form.prof_animal_handling.value %}checked{% endif %}><label class="form-check-label" for="{{ form.prof_animal_handling.id_for_label }}">Animal Handling (WIS)</label></div>
+              <div class="form-check mb-1"><input class="form-check-input" type="checkbox" name="{{ form.prof_arcana.html_name }}" id="{{ form.prof_arcana.id_for_label }}" {% if form.prof_arcana.value %}checked{% endif %}><label class="form-check-label" for="{{ form.prof_arcana.id_for_label }}">Arcana (INT)</label></div>
+              <div class="form-check mb-1"><input class="form-check-input" type="checkbox" name="{{ form.prof_athletics.html_name }}" id="{{ form.prof_athletics.id_for_label }}" {% if form.prof_athletics.value %}checked{% endif %}><label class="form-check-label" for="{{ form.prof_athletics.id_for_label }}">Athletics (STR)</label></div>
+              <div class="form-check mb-1"><input class="form-check-input" type="checkbox" name="{{ form.prof_deception.html_name }}" id="{{ form.prof_deception.id_for_label }}" {% if form.prof_deception.value %}checked{% endif %}><label class="form-check-label" for="{{ form.prof_deception.id_for_label }}">Deception (CHA)</label></div>
+              <div class="form-check mb-1"><input class="form-check-input" type="checkbox" name="{{ form.prof_history.html_name }}" id="{{ form.prof_history.id_for_label }}" {% if form.prof_history.value %}checked{% endif %}><label class="form-check-label" for="{{ form.prof_history.id_for_label }}">History (INT)</label></div>
+              <div class="form-check mb-1"><input class="form-check-input" type="checkbox" name="{{ form.prof_insight.html_name }}" id="{{ form.prof_insight.id_for_label }}" {% if form.prof_insight.value %}checked{% endif %}><label class="form-check-label" for="{{ form.prof_insight.id_for_label }}">Insight (WIS)</label></div>
+              <div class="form-check mb-1"><input class="form-check-input" type="checkbox" name="{{ form.prof_intimidation.html_name }}" id="{{ form.prof_intimidation.id_for_label }}" {% if form.prof_intimidation.value %}checked{% endif %}><label class="form-check-label" for="{{ form.prof_intimidation.id_for_label }}">Intimidation (CHA)</label></div>
+              <div class="form-check mb-1"><input class="form-check-input" type="checkbox" name="{{ form.prof_investigation.html_name }}" id="{{ form.prof_investigation.id_for_label }}" {% if form.prof_investigation.value %}checked{% endif %}><label class="form-check-label" for="{{ form.prof_investigation.id_for_label }}">Investigation (INT)</label></div>
+            </div>
+            <div class="col-6">
+              <div class="form-check mb-1"><input class="form-check-input" type="checkbox" name="{{ form.prof_medicine.html_name }}" id="{{ form.prof_medicine.id_for_label }}" {% if form.prof_medicine.value %}checked{% endif %}><label class="form-check-label" for="{{ form.prof_medicine.id_for_label }}">Medicine (WIS)</label></div>
+              <div class="form-check mb-1"><input class="form-check-input" type="checkbox" name="{{ form.prof_nature.html_name }}" id="{{ form.prof_nature.id_for_label }}" {% if form.prof_nature.value %}checked{% endif %}><label class="form-check-label" for="{{ form.prof_nature.id_for_label }}">Nature (INT)</label></div>
+              <div class="form-check mb-1"><input class="form-check-input" type="checkbox" name="{{ form.prof_perception.html_name }}" id="{{ form.prof_perception.id_for_label }}" {% if form.prof_perception.value %}checked{% endif %}><label class="form-check-label" for="{{ form.prof_perception.id_for_label }}">Perception (WIS)</label></div>
+              <div class="form-check mb-1"><input class="form-check-input" type="checkbox" name="{{ form.prof_performance.html_name }}" id="{{ form.prof_performance.id_for_label }}" {% if form.prof_performance.value %}checked{% endif %}><label class="form-check-label" for="{{ form.prof_performance.id_for_label }}">Performance (CHA)</label></div>
+              <div class="form-check mb-1"><input class="form-check-input" type="checkbox" name="{{ form.prof_persuasion.html_name }}" id="{{ form.prof_persuasion.id_for_label }}" {% if form.prof_persuasion.value %}checked{% endif %}><label class="form-check-label" for="{{ form.prof_persuasion.id_for_label }}">Persuasion (CHA)</label></div>
+              <div class="form-check mb-1"><input class="form-check-input" type="checkbox" name="{{ form.prof_religion.html_name }}" id="{{ form.prof_religion.id_for_label }}" {% if form.prof_religion.value %}checked{% endif %}><label class="form-check-label" for="{{ form.prof_religion.id_for_label }}">Religion (INT)</label></div>
+              <div class="form-check mb-1"><input class="form-check-input" type="checkbox" name="{{ form.prof_sleight_of_hand.html_name }}" id="{{ form.prof_sleight_of_hand.id_for_label }}" {% if form.prof_sleight_of_hand.value %}checked{% endif %}><label class="form-check-label" for="{{ form.prof_sleight_of_hand.id_for_label }}">Sleight of Hand (DEX)</label></div>
+              <div class="form-check mb-1"><input class="form-check-input" type="checkbox" name="{{ form.prof_stealth.html_name }}" id="{{ form.prof_stealth.id_for_label }}" {% if form.prof_stealth.value %}checked{% endif %}><label class="form-check-label" for="{{ form.prof_stealth.id_for_label }}">Stealth (DEX)</label></div>
+              <div class="form-check mb-1"><input class="form-check-input" type="checkbox" name="{{ form.prof_survival.html_name }}" id="{{ form.prof_survival.id_for_label }}" {% if form.prof_survival.value %}checked{% endif %}><label class="form-check-label" for="{{ form.prof_survival.id_for_label }}">Survival (WIS)</label></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ATTACKS ── -->
+  <div class="card mb-4">
+    <div class="card-header">🗡 Attacks &amp; Spellcasting</div>
+    <div class="card-body">
+      {{ formset.management_form }}
+      <div class="table-responsive">
+        <table class="table table-sm table-dark align-middle" id="attacks-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Atk Bonus</th>
+              <th>Damage Dice</th>
+              <th>Damage Type</th>
+              <th>Delete?</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for attack_form in formset %}
+            <tr>
+              {{ attack_form.id }}
+              <td><input type="text" name="{{ attack_form.name.html_name }}" value="{{ attack_form.name.value|default:'' }}" class="form-control form-control-sm" placeholder="Longsword"></td>
+              <td><input type="number" name="{{ attack_form.attack_bonus.html_name }}" value="{{ attack_form.attack_bonus.value|default:'' }}" class="form-control form-control-sm" placeholder="+5"></td>
+              <td><input type="text" name="{{ attack_form.damage_dice.html_name }}" value="{{ attack_form.damage_dice.value|default:'' }}" class="form-control form-control-sm" placeholder="1d8+3"></td>
+              <td><input type="text" name="{{ attack_form.damage_type.html_name }}" value="{{ attack_form.damage_type.value|default:'' }}" class="form-control form-control-sm" placeholder="Slashing"></td>
+              <td>
+                {% if attack_form.instance.pk %}
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" name="{{ attack_form.DELETE.html_name }}" {% if attack_form.DELETE.value %}checked{% endif %}>
+                </div>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PERSONALITY ── -->
+  <div class="card mb-4">
+    <div class="card-header">🎭 Personality</div>
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label">Personality Traits</label>
+          <textarea name="{{ form.personality_traits.html_name }}" class="form-control" rows="3" placeholder="I always have a plan for when things go wrong...">{{ form.personality_traits.value|default:'' }}</textarea>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Ideals</label>
+          <textarea name="{{ form.ideals.html_name }}" class="form-control" rows="3" placeholder="Greater Good. It is each person's responsibility to make the most out of their life...">{{ form.ideals.value|default:'' }}</textarea>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Bonds</label>
+          <textarea name="{{ form.bonds.html_name }}" class="form-control" rows="3" placeholder="I protect those who cannot protect themselves...">{{ form.bonds.value|default:'' }}</textarea>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Flaws</label>
+          <textarea name="{{ form.flaws.html_name }}" class="form-control" rows="3" placeholder="I have a weakness for the vices of the city, especially strong drink...">{{ form.flaws.value|default:'' }}</textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── EQUIPMENT + FEATURES ── -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-6">
+      <div class="card h-100">
+        <div class="card-header">🎒 Equipment</div>
+        <div class="card-body">
+          <textarea name="{{ form.equipment.html_name }}" class="form-control" rows="5" placeholder="Longsword, Chain mail, Shield...">{{ form.equipment.value|default:'' }}</textarea>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card h-100">
+        <div class="card-header">✨ Features &amp; Traits</div>
+        <div class="card-body">
+          <textarea name="{{ form.features_and_traits.html_name }}" class="form-control" rows="5" placeholder="Second Wind, Action Surge...">{{ form.features_and_traits.value|default:'' }}</textarea>
+        </div>
+      </div>
+    </div>
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header">📚 Other Proficiencies &amp; Languages</div>
+        <div class="card-body">
+          <textarea name="{{ form.other_proficiencies_and_languages.html_name }}" class="form-control" rows="4" placeholder="Languages: Common, Elvish&#10;Weapons: Simple weapons, martial weapons...">{{ form.other_proficiencies_and_languages.value|default:'' }}</textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── CURRENCY ── -->
+  <div class="card mb-4">
+    <div class="card-header">💰 Currency</div>
+    <div class="card-body">
+      <div class="row g-3 text-center">
+        <div class="col">
+          <label class="form-label" style="color:#b87333;">Copper (CP)</label>
+          <input type="number" name="{{ form.copper.html_name }}" value="{{ form.copper.value|default:0 }}" class="form-control text-center" min="0">
+        </div>
+        <div class="col">
+          <label class="form-label" style="color:#c0c0c0;">Silver (SP)</label>
+          <input type="number" name="{{ form.silver.html_name }}" value="{{ form.silver.value|default:0 }}" class="form-control text-center" min="0">
+        </div>
+        <div class="col">
+          <label class="form-label" style="color:#80cdcd;">Electrum (EP)</label>
+          <input type="number" name="{{ form.electrum.html_name }}" value="{{ form.electrum.value|default:0 }}" class="form-control text-center" min="0">
+        </div>
+        <div class="col">
+          <label class="form-label" style="color:#d4af37;">Gold (GP)</label>
+          <input type="number" name="{{ form.gold.html_name }}" value="{{ form.gold.value|default:0 }}" class="form-control text-center" min="0">
+        </div>
+        <div class="col">
+          <label class="form-label" style="color:#e5e4e2;">Platinum (PP)</label>
+          <input type="number" name="{{ form.platinum.html_name }}" value="{{ form.platinum.value|default:0 }}" class="form-control text-center" min="0">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="d-flex gap-3 justify-content-end pb-4">
+    <a href="{% url 'character_list' %}" class="btn btn-outline-secondary">Cancel</a>
+    <button type="submit" class="btn btn-rpg px-5">
+      {% if action == 'Create' %}🐉 Create Character{% else %}💾 Save Changes{% endif %}
+    </button>
+  </div>
+
+</form>
+{% endblock %}
