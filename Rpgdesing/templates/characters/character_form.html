@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+
+{% block title %}Formulario de Personagem{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <h2>Ficha de personagem</h2>
+</section>
+
+<section class="card sheet-hero sheet-hero--{{ selected_system }}">
+    <div class="sheet-hero__content">
+        <span class="sheet-badge">{{ selected_system_label }}</span>
+        <h3>{{ selected_system_summary|default:selected_system_description }}</h3>
+        <p class="helper">{{ selected_system_description|default:"Os atributos precisam ficar entre 3 e 18. O modificador é calculado automaticamente enquanto você digita." }}</p>
+    </div>
+    {% if selected_system_highlights %}
+        <div class="chip-row">
+            {% for item in selected_system_highlights %}
+                <span class="chip">{{ item }}</span>
+            {% endfor %}
+        </div>
+    {% endif %}
+</section>
+
+<form method="get" class="card form-card" style="margin-bottom: 1rem;">
+    <div class="field">
+        <label for="system-switcher">Sistema da ficha</label>
+        <select id="system-switcher" name="system" onchange="this.form.submit()">
+            {% for option in system_options %}
+                <option value="{{ option.value }}" {% if option.value == selected_system %}selected{% endif %}>{{ option.label }}</option>
+            {% endfor %}
+        </select>
+        <small class="helper">Troque o sistema e a página vai recarregar com os campos corretos.</small>
+    </div>
+</form>
+
+{{ starter_kits_data|json_script:"starter-kits-data" }}
+
+<form method="post" class="card form-card">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for hidden_field in form.hidden_fields %}
+        {{ hidden_field }}
+    {% endfor %}
+
+    <div class="form-grid">
+        {% for field in form %}
+            {% if field.name in form.visible_field_names and not field.is_hidden %}
+            <div class="field {% if field.field.widget.input_type == 'textarea' %}full{% endif %}{% if field.name in form.ability_fields %} ability-field{% endif %}">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.name in form.ability_fields %}
+                    <small class="ability-modifier" data-modifier-preview="{{ field.id_for_label }}">Modificador: +0</small>
+                {% endif %}
+                {% if field.errors %}<small class="error">{{ field.errors|striptags }}</small>{% endif %}
+            </div>
+            {% endif %}
+        {% endfor %}
+    </div>
+
+    <div class="actions">
+        <button class="btn" type="submit">Salvar personagem</button>
+        <a href="{% url 'characters:list' %}">Cancelar</a>
+    </div>
+</form>
+
+<script>
+(function () {
+    const abilityInputs = document.querySelectorAll('[data-ability-score="true"]');
+    const starterKitsElement = document.getElementById('starter-kits-data');
+    const starterKitSelect = document.getElementById('id_starting_kit');
+    const fieldIds = {
+        strength: 'id_strength',
+        dexterity: 'id_dexterity',
+        constitution: 'id_constitution',
+        intelligence: 'id_intelligence',
+        wisdom: 'id_wisdom',
+        charisma: 'id_charisma',
+        armor_class: 'id_armor_class',
+        max_hit_points: 'id_max_hit_points',
+        current_hit_points: 'id_current_hit_points',
+        level: 'id_level',
+        character_class: 'id_character_class',
+        race: 'id_race',
+    };
+    const starterKits = starterKitsElement ? JSON.parse(starterKitsElement.textContent) : [];
+    const starterKitMap = new Map(starterKits.map((kit) => [String(kit.id), kit]));
+
+    function abilityModifier(score) {
+        const modifier = Math.floor((score - 10) / 2);
+        return `${modifier >= 0 ? '+' : ''}${modifier}`;
+    }
+
+    function updateModifier(input) {
+        const preview = document.querySelector(`[data-modifier-preview="${input.id}"]`);
+        if (!preview) {
+            return;
+        }
+
+        const score = parseInt(input.value, 10);
+        preview.textContent = Number.isNaN(score)
+            ? 'Modificador: -'
+            : `Modificador: ${abilityModifier(score)}`;
+    }
+
+    function setFieldValue(fieldName, value) {
+        const field = document.getElementById(fieldIds[fieldName]);
+        if (!field || value === null || value === undefined) {
+            return;
+        }
+
+        field.value = value;
+        if (field.dataset.abilityScore === 'true') {
+            updateModifier(field);
+        }
+    }
+
+    function applyStarterKit(kit) {
+        if (!kit) {
+            return;
+        }
+
+        setFieldValue('character_class', kit.character_class);
+        if (kit.recommended_race) {
+            setFieldValue('race', kit.recommended_race);
+        }
+        setFieldValue('strength', kit.recommended_strength);
+        setFieldValue('dexterity', kit.recommended_dexterity);
+        setFieldValue('constitution', kit.recommended_constitution);
+        setFieldValue('intelligence', kit.recommended_intelligence);
+        setFieldValue('wisdom', kit.recommended_wisdom);
+        setFieldValue('charisma', kit.recommended_charisma);
+        setFieldValue('armor_class', kit.recommended_armor_class);
+        setFieldValue('max_hit_points', kit.recommended_hit_points);
+        setFieldValue('current_hit_points', kit.recommended_hit_points);
+        setFieldValue('level', 1);
+    }
+
+    abilityInputs.forEach((input) => {
+        updateModifier(input);
+        input.addEventListener('input', () => updateModifier(input));
+        input.addEventListener('change', () => updateModifier(input));
+    });
+
+    if (starterKitSelect) {
+        starterKitSelect.addEventListener('change', () => {
+            const kit = starterKitMap.get(starterKitSelect.value);
+            applyStarterKit(kit);
+        });
+
+        const selectedKit = starterKitMap.get(starterKitSelect.value);
+        if (selectedKit) {
+            applyStarterKit(selectedKit);
+        }
+    }
+})();
+</script>
+{% endblock %}

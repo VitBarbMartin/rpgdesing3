@@ -1,0 +1,410 @@
+{% extends "base.html" %}
+
+{% block title %}Chat - {{ party.name }} - Forja de Herois{% endblock %}
+
+{% block content %}
+<div class="chat-room-page">
+    <div class="chat-header">
+        <div class="chat-title">
+            <h2>{{ party.name }}</h2>
+            <p>🌍 {{ party.campaign_world|default:"Mundo Desconhecido" }}</p>
+        </div>
+        
+        <div class="chat-info">
+            <span class="member-count">👥 {{ members.count }} Membros</span>
+            <a href="{% url 'characters:party-detail' party.pk %}" class="btn btn-small">Ver Party</a>
+        </div>
+    </div>
+    
+    <div class="chat-container">
+        <div class="messages-area" id="messages">
+            {% for message in messages %}
+                <div class="message {% if message.sender_type == 'ai_master' %}narrator-message{% elif message.sender_type == 'system' %}system-message{% else %}player-message{% endif %} {% if message.is_action %}action-message{% elif message.is_roll %}roll-message{% endif %}" data-message-id="{{ message.id }}">
+                    <div class="message-header">
+                        <strong class="sender">
+                            {% if message.sender_type == 'ai_master' %}
+                                🎭 Narrador
+                            {% elif message.sender_type == 'system' %}
+                                ⚙️ Sistema
+                            {% else %}
+                                {{ message.sender.username }}
+                            {% endif %}
+                        </strong>
+                        <span class="timestamp">{{ message.created_at|date:"H:i" }}</span>
+                    </div>
+                    <div class="message-content">
+                        {% if message.is_action %}
+                            <em>{{ message.sender.username }} {{ message.content }}</em>
+                        {% elif message.is_roll %}
+                            <code>🎲 {{ message.content }}</code>
+                        {% else %}
+                            {{ message.content }}
+                        {% endif %}
+                    </div>
+                </div>
+            {% empty %}
+                <div class="empty-chat">
+                    <p>Nenhuma mensagem ainda. Comece a aventura!</p>
+                </div>
+            {% endfor %}
+        </div>
+        
+        <div class="message-input-area">
+            <form method="post" action="{% url 'characters:chat-send' party.pk %}" id="messageForm" class="message-form">
+                {% csrf_token %}
+                
+                <div class="input-group">
+                    {{ form.content }}
+                    <button type="submit" class="btn btn-primary">Enviar</button>
+                </div>
+                
+                <div class="input-help">
+                    <small>💡 Digite normalmente para falar. Use <code>/action sua ação</code> para ações. Use <code>/roll 1d20</code> para dados. Use <code>/initiative</code> para registrar iniciativa.</small>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <div class="chat-sidebar">
+        <h3>👥 Membros</h3>
+        <div class="members-list">
+            <div class="member-item master">
+                <strong>{{ party.game_master.username }}</strong>
+                <span class="role">🗡️ Mestre</span>
+            </div>
+            
+            {% for member in members %}
+                <div class="member-item">
+                    <div>
+                        <strong>{{ member.user.username }}</strong>
+                        {% if member.character %}
+                            <small>{{ member.character.name }} - Nv. {{ member.character.level }}</small>
+                        {% else %}
+                            <small class="no-character">Sem personagem</small>
+                        {% endif %}
+                    </div>
+                    <span class="status {% if member.is_active %}online{% endif %}">●</span>
+                </div>
+            {% endfor %}
+        </div>
+
+        {% if initiative_tracker and initiative_entries %}
+            <h3>⚔️ Iniciativa</h3>
+            <ol class="initiative-list">
+                {% for entry in initiative_entries %}
+                    <li>
+                        <strong>{{ entry.character.name|default:entry.user.username }}</strong>
+                        <span>{{ entry.roll_total }}</span>
+                    </li>
+                {% endfor %}
+            </ol>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+// Auto-scroll para a última mensagem
+function scrollToBottom() {
+    const messagesArea = document.getElementById('messages');
+    messagesArea.scrollTop = messagesArea.scrollHeight;
+}
+
+// Enviar mensagem via AJAX
+document.getElementById('messageForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    fetch("{% url 'characters:chat-send' party.pk %}", {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': window.getCsrfToken ? window.getCsrfToken() : formData.get('csrfmiddlewaretoken')
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Limpar input
+            document.querySelector('textarea[name="content"]').value = '';
+            
+            // Carregar mensagens atualizado
+            loadMessages();
+        } else {
+            alert('Erro ao enviar mensagem: ' + data.error);
+        }
+    })
+    .catch(error => console.error('Erro:', error));
+});
+
+// Carregar mensagens
+function loadMessages() {
+    const messages = document.querySelectorAll('.message');
+    const lastMessageId = messages.length > 0 
+        ? parseInt(messages[messages.length - 1].dataset.messageId || '0', 10)
+        : 0;
+    
+    fetch("{% url 'characters:chat-load' party.pk %}?last_id=" + lastMessageId)
+    .then(response => response.json())
+    .then(data => {
+        const messagesArea = document.getElementById('messages');
+        
+        data.messages.forEach(msg => {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message ' + msg.sender_type + '-message';
+            messageDiv.dataset.messageId = msg.id;
+            if (msg.is_action) messageDiv.classList.add('action-message');
+            if (msg.is_roll) messageDiv.classList.add('roll-message');
+            
+            const sender = msg.sender_type === 'ai_master' ? '🎭 Narrador' : 
+                           msg.sender_type === 'system' ? '⚙️ Sistema' : 
+                           msg.sender;
+            
+            const content = msg.is_action ? `<em>${msg.sender} ${msg.content}</em>` :
+                           msg.is_roll ? `<code>🎲 ${msg.content}</code>` :
+                           msg.content;
+            
+            messageDiv.innerHTML = `
+                <div class="message-header">
+                    <strong class="sender">${sender}</strong>
+                    <span class="timestamp">${new Date(msg.created_at).toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'})}</span>
+                </div>
+                <div class="message-content">${content}</div>
+            `;
+            
+            messagesArea.appendChild(messageDiv);
+        });
+        
+        scrollToBottom();
+    });
+}
+
+// Poll para novas mensagens a cada 2 segundos
+setInterval(loadMessages, 2000);
+
+// Scroll inicial
+scrollToBottom();
+</script>
+
+<style>
+.chat-room-page {
+    display: grid;
+    grid-template-columns: 1fr 250px;
+    gap: 1rem;
+    height: calc(100vh - 120px);
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+.chat-header {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #8b6914;
+    color: white;
+    padding: 1rem;
+    border-radius: 8px;
+}
+
+.chat-title h2 {
+    margin: 0 0 0.25rem 0;
+}
+
+.chat-title p {
+    margin: 0;
+    opacity: 0.9;
+    font-size: 0.9rem;
+}
+
+.chat-info {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+}
+
+.chat-container {
+    display: flex;
+    flex-direction: column;
+    background: white;
+    border-radius: 8px;
+    border: 1px solid #e0e0e0;
+    overflow: hidden;
+}
+
+.messages-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1rem;
+    background: #fafaf8;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.message {
+    padding: 0.75rem;
+    border-radius: 5px;
+    background: white;
+    border-left: 3px solid #ddd;
+}
+
+.player-message {
+    border-left-color: #4a7ba7;
+}
+
+.narrator-message {
+    background: #f0f7ff;
+    border-left-color: #8b6914;
+}
+
+.system-message {
+    background: #f5f5f5;
+    border-left-color: #999;
+    font-style: italic;
+    color: #666;
+}
+
+.action-message {
+    font-style: italic;
+    background: #fff8f0;
+    border-left-color: #ff9800;
+}
+
+.roll-message {
+    background: #fff8e1;
+    border-left-color: #fbc02d;
+}
+
+.message-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.25rem;
+}
+
+.sender {
+    color: #333;
+}
+
+.timestamp {
+    font-size: 0.75rem;
+    color: #999;
+}
+
+.message-content {
+    color: #555;
+    line-height: 1.4;
+}
+
+.empty-chat {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: #ccc;
+    text-align: center;
+}
+
+.message-input-area {
+    padding: 1rem;
+    border-top: 1px solid #e0e0e0;
+    background: white;
+}
+
+.message-form .input-group {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.message-form textarea {
+    flex: 1;
+    padding: 0.75rem;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    resize: vertical;
+    min-height: 80px;
+}
+
+.message-form button {
+    align-self: flex-end;
+    padding: 0.75rem 1.5rem;
+}
+
+.input-help {
+    margin-top: 0.5rem;
+    font-size: 0.85rem;
+    color: #666;
+}
+
+.chat-sidebar {
+    background: white;
+    border-radius: 8px;
+    border: 1px solid #e0e0e0;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+}
+
+.chat-sidebar h3 {
+    margin: 0 0 1rem 0;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.members-list {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.member-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 0.75rem;
+    background: #f9f7f4;
+    border-radius: 4px;
+    font-size: 0.9rem;
+}
+
+.member-item.master {
+    background: #8b6914;
+    color: white;
+}
+
+.member-item small {
+    display: block;
+    opacity: 0.8;
+    margin-top: 0.25rem;
+}
+
+.no-character {
+    color: #ff6b6b;
+}
+
+.role {
+    white-space: nowrap;
+}
+
+.status {
+    color: #999;
+    align-self: center;
+}
+
+.status.online {
+    color: #4caf50;
+}
+
+@media (max-width: 768px) {
+    .chat-room-page {
+        grid-template-columns: 1fr;
+    }
+    
+    .chat-sidebar {
+        display: none;
+    }
+}
+
+</style>
+{% endblock %}

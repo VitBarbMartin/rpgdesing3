@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Confirmar Exclusão - Forja de Herois{% endblock %}
+
+{% block content %}
+<div class="delete-confirm-page">
+    <div class="alert alert-danger">
+        <h2>⚠️ Confirmar Exclusão</h2>
+        <p>Você tem certeza que deseja deletar a party <strong>{{ party.name }}</strong>?</p>
+        <p style="color: #d32f2f; margin-top: 1rem;"><strong>⚠️ AVISO:</strong> Esta ação é irreversível e deletará o chat e todos os históricos!</p>
+    </div>
+    
+    <form method="post" class="delete-form">
+        {% csrf_token %}
+        <div class="form-actions">
+            <button type="submit" class="btn btn-danger">Deletar Party</button>
+            <a href="{% url 'characters:party-detail' party.pk %}" class="btn btn-secondary">Cancelar</a>
+        </div>
+    </form>
+</div>
+
+<style>
+.delete-confirm-page {
+    max-width: 500px;
+    margin: 2rem auto;
+}
+
+.alert {
+    padding: 1.5rem;
+    border-radius: 8px;
+    margin-bottom: 2rem;
+}
+
+.alert-danger {
+    background: #ffebee;
+    border-left: 4px solid #d32f2f;
+    color: #c62828;
+}
+
+.alert h2 {
+    margin: 0 0 1rem 0;
+}
+
+.form-actions {
+    display: flex;
+    gap: 1rem;
+}
+
+.form-actions button,
+.form-actions a {
+    flex: 1;
+    text-align: center;
+}
+
+</style>
+{% endblock %}

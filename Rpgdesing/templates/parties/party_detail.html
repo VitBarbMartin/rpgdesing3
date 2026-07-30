@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+
+{% block title %}{{ party.name }} - Forja de Herois{% endblock %}
+
+{% block content %}
+<div class="party-detail-page">
+    <div class="party-header-section">
+        <h2>{{ party.name }}{% if is_game_master %}<span class="badge-master">Mestre</span>{% endif %}</h2>
+        
+        {% if party.campaign_world %}
+            <p class="world-name">🌍 {{ party.campaign_world }}</p>
+        {% endif %}
+        
+        {% if is_game_master %}
+            <div class="master-actions">
+                <a href="{% url 'characters:party-update' party.pk %}" class="btn btn-secondary">Editar Party</a>
+                <a href="{% url 'characters:chat-room' party.pk %}" class="btn btn-primary">Ir para Chat</a>
+            </div>
+        {% elif is_member %}
+            <a href="{% url 'characters:chat-room' party.pk %}" class="btn btn-primary">Ir para Chat</a>
+        {% endif %}
+    </div>
+    
+    <div class="party-content">
+        <section class="party-info">
+            <h3>Informações da Campaign</h3>
+            <div class="info-block">
+                <p><strong>Mestre:</strong> {{ party.game_master.username }}</p>
+                <p><strong>Status:</strong> <span class="status {% if party.is_active %}active{% else %}inactive{% endif %}">{% if party.is_active %}Ativa{% else %}Inativa{% endif %}</span></p>
+                <p><strong>Máximo de Jogadores:</strong> {{ party.max_players }}</p>
+                <p><strong>Membros Atuais:</strong> {{ member_count }}/{{ party.max_players }}</p>
+                
+                {% if is_game_master or is_member %}
+                    <p><strong>Link para Entrar:</strong></p>
+                    <code class="join-link">{{ join_url }}</code>
+                    <button onclick="copyToClipboard()" class="btn btn-small">Copiar Link</button>
+                {% endif %}
+            </div>
+            
+            {% if party.description %}
+                <div class="description-block">
+                    <h4>Descrição da Campanha</h4>
+                    <p>{{ party.description|linebreaks }}</p>
+                </div>
+            {% endif %}
+        </section>
+        
+        <section class="party-members">
+            <h3>Membros da Party</h3>
+            <div class="members-list">
+                <div class="member-item master">
+                    <strong>{{ party.game_master.username }}</strong>
+                    <span class="member-role">🗡️ Mestre de Jogo</span>
+                </div>
+                
+                {% for member in members %}
+                    <div class="member-item">
+                        <div>
+                            <strong>{{ member.user.username }}</strong>
+                            {% if member.character %}
+                                <small>
+                                    {% if is_game_master %}
+                                        <a href="{% url 'characters:detail' member.character.pk %}">{{ member.character.name }}</a>
+                                    {% else %}
+                                        {{ member.character.name }}
+                                    {% endif %}
+                                    (Nv. {{ member.character.level }})
+                                </small>
+                            {% else %}
+                                <small class="no-character">⚠️ Sem personagem</small>
+                            {% endif %}
+                        </div>
+                        <span class="status {% if member.is_active %}active{% else %}inactive{% endif %}">
+                            {% if member.is_active %}Online{% else %}Offline{% endif %}
+                        </span>
+                    </div>
+                {% empty %}
+                    <p class="no-members">Nenhum jogador entrou na party ainda.</p>
+                {% endfor %}
+            </div>
+        </section>
+
+        {% if initiative_tracker and initiative_entries %}
+            <section class="initiative-track">
+                <h3>Iniciativa Atual</h3>
+                <div class="info-block">
+                    <p><strong>Rodada:</strong> {{ initiative_tracker.current_round }}</p>
+                    <ol class="initiative-list">
+                        {% for entry in initiative_entries %}
+                            <li>
+                                <strong>{{ entry.character.name|default:entry.user.username }}</strong>
+                                <span>{{ entry.roll_total }}</span>
+                                <small>{{ entry.roll_expression }}</small>
+                            </li>
+                        {% endfor %}
+                    </ol>
+                </div>
+            </section>
+        {% endif %}
+        
+        {% if can_add_member and is_game_master %}
+            <section class="add-member">
+                <h3>Adicionar Jogador</h3>
+                <p>Compartilhe o link abaixo para que outros jogadores entrem:</p>
+                <code class="join-link" id="join-token">{{ join_url }}</code>
+                <button onclick="copyJoinToken()" class="btn btn-primary">Copiar Link de Convite</button>
+            </section>
+        {% elif not can_add_member and is_game_master %}
+            <section class="full-notice">
+                <p>⚠️ Sua party atingiu o limite de {{ party.max_players }} membros.</p>
+            </section>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+function copyToClipboard() {
+    const link = document.querySelector('.join-link').textContent;
+    navigator.clipboard.writeText(link).then(() => {
+        alert('Link copiado para a área de transferência!');
+    });
+}
+
+function copyJoinToken() {
+    const token = document.getElementById('join-token').textContent;
+    navigator.clipboard.writeText(token).then(() => {
+        alert('Link de convite copiado!');
+    });
+}
+</script>
+
+<style>
+.party-detail-page {
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+.party-header-section {
+    background: linear-gradient(135deg, #f9f7f4 0%, #f0ead2 100%);
+    padding: 2rem;
+    border-radius: 8px;
+    margin-bottom: 2rem;
+    border-left: 5px solid #8b6914;
+}
+
+.party-header-section h2 {
+    margin: 0 0 1rem 0;
+}
+
+.world-name {
+    margin: 0 0 1rem 0;
+    font-size: 0.95rem;
+    color: #555;
+}
+
+.master-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.party-content {
+    display: grid;
+    gap: 2rem;
+}
+
+.party-info, .party-members, .add-member, .full-notice {
+    background: white;
+    padding: 1.5rem;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+}
+
+.info-block {
+    background: #f9f7f4;
+    padding: 1rem;
+    border-radius: 5px;
+    margin-bottom: 1rem;
+}
+
+.info-block p {
+    margin: 0.5rem 0;
+}
+
+.join-link {
+    display: block;
+    background: #f0f0f0;
+    padding: 0.75rem;
+    border-radius: 4px;
+    margin: 0.5rem 0;
+    word-break: break-all;
+}
+
+.description-block {
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid #e0e0e0;
+}
+
+.members-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.member-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem;
+    background: #f9f7f4;
+    border-radius: 5px;
+}
+
+.member-item.master {
+    background: #8b6914;
+    color: white;
+}
+
+.member-item small {
+    display: block;
+    margin-top: 0.25rem;
+    opacity: 0.8;
+}
+
+.no-character {
+    color: #ff6b6b;
+}
+
+.member-role {
+    color: white;
+}
+
+.no-members {
+    text-align: center;
+    color: #999;
+    padding: 1rem;
+}
+
+.status {
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.85rem;
+}
+
+.status.active {
+    background: #d4edda;
+    color: #155724;
+}
+
+.status.inactive {
+    background: #f8d7da;
+    color: #721c24;
+}
+
+.full-notice {
+    background: #fff3cd;
+    border-left: 4px solid #ffc107;
+}
+
+</style>
+{% endblock %}

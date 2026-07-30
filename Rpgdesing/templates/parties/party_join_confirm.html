@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block title %}Entrar em {{ party.name }} - Forja de Herois{% endblock %}
+
+{% block content %}
+<div class="party-join-page">
+    <div class="join-header">
+        <h2>Você foi convidado para:</h2>
+        <h1>{{ party.name }}</h1>
+        
+        {% if party.campaign_world %}
+            <p class="world">🌍 {{ party.campaign_world }}</p>
+        {% endif %}
+        
+        {% if party.description %}
+            <div class="description">
+                <h4>Sobre esta campanha:</h4>
+                <p>{{ party.description|linebreaks }}</p>
+            </div>
+        {% endif %}
+    </div>
+    
+    <div class="join-form-container">
+        <h3>Escolha o personagem que levará para esta aventura:</h3>
+        
+        <form method="post" class="join-form">
+            {% csrf_token %}
+            
+            {% if form.errors %}
+                <div class="alert alert-danger">
+                    {% for error in form.non_field_errors %}
+                        <p>{{ error }}</p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            
+            <div class="form-group">
+                {{ form.character }}
+                {% if form.character.errors %}
+                    <div class="error-message">
+                        {% for error in form.character.errors %}
+                            <p>❌ {{ error }}</p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-lg">Entrar na Party</button>
+                <a href="{% url 'characters:list' %}" class="btn btn-secondary btn-lg">Cancelar</a>
+            </div>
+        </form>
+        
+        <div class="character-hint">
+            <small>💡 Seu personagem de nível 1 pode receber um kit inicial automático!</small>
+        </div>
+    </div>
+</div>
+
+<style>
+.party-join-page {
+    max-width: 600px;
+    margin: 2rem auto;
+}
+
+.join-header {
+    background: linear-gradient(135deg, #f9f7f4 0%, #f0ead2 100%);
+    padding: 2rem;
+    border-radius: 8px;
+    margin-bottom: 2rem;
+    border-left: 5px solid #8b6914;
+    text-align: center;
+}
+
+.join-header h2 {
+    margin: 0 0 0.5rem 0;
+    font-size: 0.9rem;
+    color: #666;
+}
+
+.join-header h1 {
+    margin: 0 0 1rem 0;
+}
+
+.world {
+    margin: 0 0 1rem 0;
+    color: #555;
+}
+
+.description {
+    text-align: left;
+    background: white;
+    padding: 1rem;
+    border-radius: 5px;
+    margin-top: 1rem;
+}
+
+.description h4 {
+    margin: 0 0 0.5rem 0;
+}
+
+.description p {
+    margin: 0;
+}
+
+.join-form-container {
+    background: white;
+    padding: 2rem;
+    border-radius: 8px;
+    border: 1px solid #e0e0e0;
+}
+
+.join-form-container h3 {
+    margin-bottom: 1.5rem;
+    text-align: center;
+}
+
+.form-group {
+    margin-bottom: 1.5rem;
+}
+
+.form-group label {
+    display: flex;
+    align-items: center;
+    padding: 1rem;
+    margin-bottom: 0.5rem;
+    background: #f9f7f4;
+    border: 2px solid transparent;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.form-group label:hover {
+    background: #f0ead2;
+    border-color: #8b6914;
+}
+
+.form-group input[type="radio"] {
+    margin-right: 0.75rem;
+    cursor: pointer;
+}
+
+.form-group input[type="radio"]:checked + label {
+    background: #e8dcc4;
+    border-color: #8b6914;
+}
+
+.error-message {
+    color: #d32f2f;
+    margin-top: 0.5rem;
+}
+
+.error-message p {
+    margin: 0.25rem 0;
+    font-size: 0.9rem;
+}
+
+.form-actions {
+    display: flex;
+    gap: 1rem;
+    margin-top: 2rem;
+}
+
+.btn-lg {
+    padding: 0.75rem 1.5rem;
+    font-size: 1rem;
+}
+
+.character-hint {
+    text-align: center;
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid #e0e0e0;
+    color: #666;
+}
+
+</style>
+{% endblock %}

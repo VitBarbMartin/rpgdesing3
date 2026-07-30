@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+
+{% block title %}Seus Personagens{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <h2>Seus personagens de D&D</h2>
+    <a class="btn" href="{% url 'characters:create' %}">Criar novo</a>
+</section>
+
+{% if characters %}
+<div class="grid">
+    {% for character in characters %}
+    <article class="card">
+        <h3>{{ character.name }}</h3>
+        <p>{{ character.get_race_display }} - {{ character.get_character_class_display }}</p>
+        <p>Nivel {{ character.level }} | CA {{ character.armor_class }} | PV {{ character.current_hit_points }}/{{ character.max_hit_points }}</p>
+        <div class="actions">
+            <a href="{% url 'characters:detail' character.pk %}">Detalhes</a>
+            <a href="{% url 'characters:update' character.pk %}">Editar</a>
+            <a href="{% url 'characters:delete' character.pk %}">Excluir</a>
+        </div>
+    </article>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <p>Voce ainda nao criou nenhum personagem.</p>
+    <a class="btn" href="{% url 'characters:create' %}">Comecar agora</a>
+</div>
+{% endif %}
+{% endblock %}

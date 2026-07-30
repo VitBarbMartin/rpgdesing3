@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+
+{% block title %}Excluir personagem{% endblock %}
+
+{% block content %}
+<div class="card form-card">
+    <h2>Excluir {{ object.name }}?</h2>
+    <p>Essa acao nao pode ser desfeita.</p>
+
+    <form method="post">
+        {% csrf_token %}
+        <div class="actions">
+            <button class="btn danger" type="submit">Confirmar exclusao</button>
+            <a href="{% url 'characters:detail' object.pk %}">Cancelar</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

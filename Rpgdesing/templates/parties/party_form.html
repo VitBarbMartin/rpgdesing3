@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}{% if form.instance.pk %}Editar{% else %}Criar{% endif %} Party - Forja de Herois{% endblock %}
+
+{% block content %}
+<div class="party-form-page">
+    <h2>{% if form.instance.pk %}Editar{% else %}Criar Nova{% endif %} Party</h2>
+    
+    <div class="form-container">
+        <form method="post" class="party-form">
+            {% csrf_token %}
+            
+            {% for field in form %}
+                {% if field.name != 'is_active' %}
+                    <div class="form-group">
+                        <label for="{{ field.id_for_label }}">{{ field.label }}:</label>
+                        {% if field.widget.input_type == 'textarea' %}
+                            {{ field }}
+                            <small>{{ field.help_text }}</small>
+                        {% else %}
+                            {{ field }}
+                        {% endif %}
+                        {% if field.errors %}
+                            <div class="error-message">
+                                {% for error in field.errors %}
+                                    <p>❌ {{ error }}</p>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            {% endfor %}
+            
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    {% if form.instance.pk %}Salvar Alterações{% else %}Criar Party{% endif %}
+                </button>
+                <a href="{% url 'characters:party-list' %}" class="btn btn-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.party-form-page {
+    max-width: 600px;
+    margin: 2rem auto;
+}
+
+.party-form-page h2 {
+    text-align: center;
+    margin-bottom: 2rem;
+}
+
+.form-container {
+    background: white;
+    padding: 2rem;
+    border-radius: 8px;
+    border: 1px solid #e0e0e0;
+}
+
+.form-group {
+    margin-bottom: 1.5rem;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+    color: #333;
+}
+
+.form-group input,
+.form-group textarea,
+.form-group select {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 1rem;
+}
+
+.form-group textarea {
+    resize: vertical;
+    min-height: 100px;
+}
+
+.form-group input:focus,
+.form-group textarea:focus,
+.form-group select:focus {
+    outline: none;
+    border-color: #8b6914;
+    box-shadow: 0 0 0 2px rgba(139, 105, 20, 0.1);
+}
+
+.form-group small {
+    display: block;
+    margin-top: 0.5rem;
+    color: #666;
+    font-size: 0.9rem;
+}
+
+.error-message {
+    color: #d32f2f;
+    margin-top: 0.5rem;
+}
+
+.error-message p {
+    margin: 0.25rem 0;
+    font-size: 0.9rem;
+}
+
+.form-actions {
+    display: flex;
+    gap: 1rem;
+    margin-top: 2rem;
+}
+
+.form-actions button,
+.form-actions a {
+    flex: 1;
+    text-align: center;
+}
+
+</style>
+{% endblock %}

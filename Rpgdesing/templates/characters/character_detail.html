@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ character.name }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <h2>{{ character.name }}</h2>
+    <div class="actions">
+        {% if can_edit_character %}
+            <a href="{% url 'characters:update' character.pk %}">Editar</a>
+            <a href="{% url 'characters:delete' character.pk %}">Excluir</a>
+        {% endif %}
+    </div>
+</section>
+
+<section class="card sheet-banner sheet-banner--{{ character.system_type }}">
+    <div>
+        <span class="sheet-badge">{{ character.get_system_type_display }}</span>
+        <p class="sheet-banner__summary">{{ system_summary }}</p>
+        {% if system_highlights %}
+            <div class="chip-row">
+                {% for item in system_highlights %}
+                    <span class="chip">{{ item }}</span>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+    <dl class="quick-stat-grid">
+        {% for stat in quick_stats %}
+            <div>
+                <dt>{{ stat.label }}</dt>
+                <dd>{{ stat.value }}</dd>
+            </div>
+        {% endfor %}
+    </dl>
+</section>
+
+<div class="sheet-layout">
+    <section class="card sheet-card">
+        <h3>Identidade</h3>
+        <div class="info-stack">
+            <p><strong>Raça:</strong> {{ character.get_race_display }}</p>
+            <p><strong>Classe:</strong> {{ character.get_character_class_display }}</p>
+            <p><strong>Tendência:</strong> {{ character.get_alignment_display }}</p>
+            <p><strong>Antecedente:</strong> {{ character.background|default:'-' }}</p>
+            {% if visible_parties %}
+                <p><strong>Visível para o mestre de:</strong> {% for party in visible_parties %}{{ party.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="card sheet-card sheet-card--abilities">
+        <h3>Atributos</h3>
+        <div class="stats stats--compact">
+            {% for stat in ability_breakdown %}
+                <div class="stat-pill">
+                    <span>{{ stat.label }}</span>
+                    <strong>{{ stat.score }}</strong>
+                    <small>{{ stat.modifier }}</small>
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="card sheet-card">
+        <h3>Combate</h3>
+        <div class="info-stack">
+            <p><strong>PV:</strong> {{ character.current_hit_points }}/{{ character.max_hit_points }}</p>
+            <p><strong>CA:</strong> {{ character.armor_class }}</p>
+            <p><strong>Iniciativa:</strong> {{ character.initiative_bonus }}</p>
+            <p><strong>Deslocamento:</strong> {{ character.speed }} ft</p>
+        </div>
+    </section>
+
+    {% for section in sections %}
+        <section class="card sheet-card {% if section.kind == 'list' %}sheet-card--list{% endif %}">
+            <h3>{{ section.title }}</h3>
+            {% if section.kind == 'pairs' %}
+                <dl class="sheet-pair-grid">
+                    {% for entry in section.entries %}
+                        <div>
+                            <dt>{{ entry.label }}</dt>
+                            <dd>{{ entry.value }}</dd>
+                        </div>
+                    {% endfor %}
+                </dl>
+            {% else %}
+                <ul class="chip-row chip-row--wrap">
+                    {% for item in section.items %}
+                        <li class="chip">{{ item }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </section>
+    {% endfor %}
+
+    <section class="card sheet-card sheet-card--notes">
+        <h3>Notas</h3>
+        <p>{{ character.notes|linebreaksbr|default:'Sem notas.' }}</p>
+        {% if sheet_notes %}
+            <p class="sheet-note">{{ sheet_notes }}</p>
+        {% endif %}
+    </section>
+</div>
+
+{% if character.system_data %}
+    <section class="card sheet-card sheet-card--system">
+        <h3>Dados do Sistema</h3>
+        <pre class="system-data-block">{{ character.system_data }}</pre>
+    </section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+
+{% block title %}Entrar{% endblock %}
+
+{% block content %}
+<div class="card auth-card">
+    <h2>Entrar na Forge</h2>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        {% for field in form %}
+            <div class="field">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}<small class="error">{{ field.errors|striptags }}</small>{% endif %}
+            </div>
+        {% endfor %}
+        <button class="btn" type="submit">Entrar</button>
+    </form>
+    <p class="helper">Nao tem conta? <a href="{% url 'characters:signup' %}">Criar agora</a>.</p>
+</div>
+{% endblock %}

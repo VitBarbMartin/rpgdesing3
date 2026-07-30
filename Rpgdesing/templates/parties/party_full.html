@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Party Cheia - Forja de Herois{% endblock %}
+
+{% block content %}
+<div class="error-page">
+    <div class="alert alert-warning">
+        <h2>😔 Party Cheia</h2>
+        <p>A party <strong>{{ party.name }}</strong> atingiu o máximo de {{ party.max_players }} membros.</p>
+        <p>Tente entrar em outra party ou aguarde alguém sair.</p>
+    </div>
+    
+    <a href="{% url 'characters:party-list' %}" class="btn btn-primary">Voltar para Minhas Parties</a>
+</div>
+
+<style>
+.error-page {
+    max-width: 500px;
+    margin: 3rem auto;
+    text-align: center;
+}
+
+.alert {
+    padding: 2rem;
+    border-radius: 8px;
+    margin-bottom: 2rem;
+}
+
+.alert-warning {
+    background: #fff3cd;
+    border-left: 4px solid #ffc107;
+    color: #856404;
+}
+
+</style>
+{% endblock %}

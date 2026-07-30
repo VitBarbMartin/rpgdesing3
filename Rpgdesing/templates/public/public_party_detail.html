@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}{{ party.name }} - Acesso Público{% endblock %}
+
+{% block content %}
+<div class="public-party-page">
+    <section class="hero">
+        <p class="eyebrow">Link público compartilhável</p>
+        <h2>{{ party.name }}</h2>
+        <p class="subtitle">{{ party.campaign_world|default:"Mundo não informado" }}</p>
+        {% if party.description %}
+            <p class="description">{{ party.description }}</p>
+        {% endif %}
+
+        <div class="hero-actions">
+            <a href="{{ chat_url }}" class="btn btn-primary">Entrar no chat público</a>
+            <a href="{{ join_url }}" class="btn btn-secondary">Copiar link público</a>
+        </div>
+    </section>
+
+    <section class="info-grid">
+        <article class="card">
+            <h3>Party</h3>
+            <p><strong>Mestre:</strong> {{ party.game_master.username }}</p>
+            <p><strong>Membros:</strong> {{ party.get_member_count }}/{{ party.max_players }}</p>
+            <p><strong>Status:</strong> {% if party.is_active %}Ativa{% else %}Inativa{% endif %}</p>
+        </article>
+
+        <article class="card">
+            <h3>Conteúdo pronto</h3>
+            <ul class="asset-list">
+                {% for asset in visible_assets %}
+                    <li>
+                        <strong>{{ asset.name }}</strong>
+                        <span>{{ asset.get_asset_type_display }}</span>
+                    </li>
+                {% empty %}
+                    <li>Nenhum conteúdo pronto visível.</li>
+                {% endfor %}
+            </ul>
+        </article>
+    </section>
+
+    {% if chat_room %}
+        <section class="card">
+            <h3>Chat ao vivo</h3>
+            <p>Entre pelo link abaixo para falar com os outros participantes no chat público.</p>
+            <a href="{{ chat_url }}" class="btn btn-primary">Abrir sala pública</a>
+        </section>
+    {% endif %}
+</div>
+
+<style>
+.public-party-page {
+    max-width: 980px;
+    margin: 0 auto;
+    display: grid;
+    gap: 1.5rem;
+}
+.hero, .card {
+    background: #fff;
+    border: 1px solid #e5e0d8;
+    border-radius: 16px;
+    padding: 1.5rem;
+    box-shadow: 0 12px 30px rgba(30, 20, 0, 0.06);
+}
+.hero {
+    background: linear-gradient(135deg, #f9f4e8, #fff);
+    border-left: 6px solid #8b6914;
+}
+.eyebrow {
+    text-transform: uppercase;
+    letter-spacing: .12em;
+    font-size: .78rem;
+    color: #8b6914;
+    margin-bottom: .5rem;
+}
+.subtitle {
+    font-size: 1.05rem;
+    color: #5f5a52;
+}
+.description {
+    margin-top: .75rem;
+    color: #3d3a35;
+    line-height: 1.6;
+}
+.hero-actions {
+    display: flex;
+    gap: .75rem;
+    flex-wrap: wrap;
+    margin-top: 1.25rem;
+}
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1rem;
+}
+.asset-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: .75rem;
+}
+.asset-list li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: .75rem;
+    background: #faf7f0;
+    border-radius: 12px;
+}
+</style>
+{% endblock %}

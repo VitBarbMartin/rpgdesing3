@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+
+{% block title %}Chat Público - {{ party.name }}{% endblock %}
+
+{% block content %}
+<div class="public-chat-page">
+    <aside class="sidebar card">
+        <p class="eyebrow">Sala pública</p>
+        <h2>{{ party.name }}</h2>
+        <p class="muted">{{ party.campaign_world|default:"Mundo não informado" }}</p>
+        <p><strong>Mestre:</strong> {{ party.game_master.username }}</p>
+        <p><strong>Membros:</strong> {{ party.get_member_count }}/{{ party.max_players }}</p>
+        <a href="{% url 'characters:public-party' party.join_token %}" class="btn btn-secondary">Ver party</a>
+
+        <div class="asset-panel">
+            <h3>NPCs, monstros e personagens prontos</h3>
+            {% for asset in visible_assets %}
+                <div class="asset-item {% if guest_asset_id == asset.id %}active{% endif %}">
+                    <strong>{{ asset.name }}</strong>
+                    <span>{{ asset.get_asset_type_display }}</span>
+                </div>
+            {% empty %}
+                <p class="muted">Nenhum conteúdo pronto público.</p>
+            {% endfor %}
+        </div>
+    </aside>
+
+    <main class="chat-column">
+        <section class="card guest-card">
+            <h3>Entrar como convidado</h3>
+            <form method="post" action="{% url 'characters:public-guest-join' party.join_token %}">
+                {% csrf_token %}
+                <div class="form-grid">
+                    <div>
+                        <label>Seu nome</label>
+                        {{ guest_form.guest_name }}
+                    </div>
+                    <div>
+                        <label>Usar como personagem/NPC/monstro</label>
+                        {{ guest_form.party_asset }}
+                    </div>
+                </div>
+                {% if form_errors %}
+                    <div class="form-errors">{{ form_errors }}</div>
+                {% endif %}
+                <button type="submit" class="btn btn-primary">Salvar entrada</button>
+            </form>
+            {% if guest_name %}
+                <p class="muted">Você está entrando como <strong>{{ guest_name }}</strong>.</p>
+            {% endif %}
+        </section>
+
+        <section class="card chat-card">
+            <div class="messages" id="messages">
+                {% for message in messages %}
+                    <div class="message {% if message.sender_type == 'ai_master' %}narrator{% elif message.sender_type == 'system' %}system{% endif %}" data-message-id="{{ message.id }}">
+                        <div class="meta">
+                            <strong>{{ message.sender.username|default:message.guest_name|default:message.party_asset.name|default:"Sistema" }}</strong>
+                            <span>{{ message.created_at|date:"H:i" }}</span>
+                        </div>
+                        <div class="body">
+                            {% if message.is_roll %}
+                                <code>{{ message.content }}</code>
+                            {% elif message.is_action %}
+                                <em>{{ message.content }}</em>
+                            {% else %}
+                                {{ message.content }}
+                            {% endif %}
+                        </div>
+                    </div>
+                {% empty %}
+                    <p class="muted">Nenhuma mensagem ainda. Comece a aventura.</p>
+                {% endfor %}
+            </div>
+
+            <form method="post" action="{% url 'characters:public-chat-send' party.join_token %}" id="publicMessageForm" class="compose">
+                {% csrf_token %}
+                <textarea name="content" rows="3" placeholder="Digite sua fala, /action ou /roll 1d20"></textarea>
+                <button type="submit" class="btn btn-primary">Enviar</button>
+            </form>
+        </section>
+    </main>
+</div>
+
+<script>
+function scrollToBottom() {
+    const messagesArea = document.getElementById('messages');
+    messagesArea.scrollTop = messagesArea.scrollHeight;
+}
+
+function loadMessages() {
+    const messages = document.querySelectorAll('.message');
+    const lastMessageId = messages.length > 0 ? parseInt(messages[messages.length - 1].dataset.messageId || '0', 10) : 0;
+
+    fetch("{% url 'characters:public-chat-load' party.join_token %}?last_id=" + lastMessageId)
+        .then(response => response.json())
+        .then(data => {
+            const messagesArea = document.getElementById('messages');
+            data.messages.forEach(msg => {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = 'message';
+                if (msg.sender_type === 'ai_master') messageDiv.classList.add('narrator');
+                if (msg.sender_type === 'system') messageDiv.classList.add('system');
+                messageDiv.dataset.messageId = msg.id;
+                messageDiv.innerHTML = `
+                    <div class="meta">
+                        <strong>${msg.sender}</strong>
+                        <span>${new Date(msg.created_at).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'})}</span>
+                    </div>
+                    <div class="body">${msg.is_roll ? '<code>' + msg.content + '</code>' : (msg.is_action ? '<em>' + msg.content + '</em>' : msg.content)}</div>
+                `;
+                messagesArea.appendChild(messageDiv);
+            });
+            scrollToBottom();
+        });
+}
+
+document.getElementById('publicMessageForm').addEventListener('submit', function(event) {
+    event.preventDefault();
+    const formData = new FormData(this);
+    fetch("{% url 'characters:public-chat-send' party.join_token %}", {
+        method: 'POST',
+        body: formData,
+        headers: {'X-CSRFToken': window.getCsrfToken ? window.getCsrfToken() : formData.get('csrfmiddlewaretoken')}
+    }).then(response => response.json()).then(data => {
+        if (data.success) {
+            document.querySelector('textarea[name="content"]').value = '';
+            loadMessages();
+        } else {
+            alert(data.error || 'Não foi possível enviar a mensagem.');
+        }
+    });
+});
+
+setInterval(loadMessages, 2500);
+scrollToBottom();
+</script>
+
+<style>
+.public-chat-page {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 1rem;
+    align-items: start;
+}
+.card {
+    background: #fff;
+    border: 1px solid #e5e0d8;
+    border-radius: 16px;
+    padding: 1.25rem;
+    box-shadow: 0 12px 30px rgba(30, 20, 0, 0.06);
+}
+.sidebar {
+    position: sticky;
+    top: 1rem;
+}
+.eyebrow {
+    text-transform: uppercase;
+    letter-spacing: .12em;
+    font-size: .78rem;
+    color: #8b6914;
+}
+.muted {
+    color: #6d655a;
+}
+.asset-panel {
+    margin-top: 1rem;
+    display: grid;
+    gap: .5rem;
+}
+.asset-item {
+    display: flex;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .75rem;
+    border-radius: 12px;
+    background: #faf7f0;
+}
+.asset-item.active {
+    border: 2px solid #8b6914;
+}
+.chat-column {
+    display: grid;
+    gap: 1rem;
+}
+.messages {
+    min-height: 420px;
+    max-height: 55vh;
+    overflow-y: auto;
+    display: grid;
+    gap: .75rem;
+    background: #faf7f0;
+    border-radius: 12px;
+    padding: 1rem;
+}
+.message {
+    background: #fff;
+    border-left: 4px solid #d9c7a3;
+    border-radius: 12px;
+    padding: .75rem;
+}
+.message.narrator {
+    border-left-color: #8b6914;
+}
+.message.system {
+    border-left-color: #666;
+    font-style: italic;
+}
+.meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    color: #6d655a;
+    font-size: .9rem;
+}
+.body {
+    margin-top: .35rem;
+    line-height: 1.5;
+}
+.compose {
+    display: grid;
+    gap: .75rem;
+}
+.compose textarea {
+    width: 100%;
+    border: 1px solid #d9c7a3;
+    border-radius: 12px;
+    padding: .85rem;
+    font: inherit;
+}
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+.form-grid label {
+    display: block;
+    margin-bottom: .35rem;
+    font-weight: 600;
+}
+.form-grid input,
+.form-grid select {
+    width: 100%;
+}
+.form-errors {
+    color: #8a1f11;
+    margin-bottom: .75rem;
+}
+@media (max-width: 900px) {
+    .public-chat-page { grid-template-columns: 1fr; }
+    .sidebar { position: static; }
+    .form-grid { grid-template-columns: 1fr; }
+}
+</style>
+{% endblock %}
